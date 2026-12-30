@@ -127,5 +127,5 @@ def test_breadcrumb_resolves_and_tolerates_unknown_section(respx_mock, client):
         )
     )
 
-    assert client.breadcrumb(10) == "Content > Apps"
+    assert client.breadcrumb(10) == "Content › Apps"
     assert client.breadcrumb(999) == ""  # does not raise

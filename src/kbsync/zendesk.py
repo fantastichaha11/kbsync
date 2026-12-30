@@ -153,14 +153,15 @@ class ZendeskClient:
                 return
 
     def breadcrumb(self, section_id: int) -> str:
-        """Return 'Category > Section'. Returns an empty string if not found, never raises."""
+        """Return 'Category › Section'. Returns an empty string if not found, never raises."""
         self._load_taxonomy()
         assert self._sections is not None and self._categories is not None
         section = self._sections.get(section_id)
         if section is None:
             return ""
         category = self._categories.get(section.category_id or -1)
-        return " > ".join(
+        # "›" and not ">": a leading ">" would turn the line into a Markdown blockquote.
+        return " › ".join(
             p for p in (category.name if category else "", section.name) if p
         )
 

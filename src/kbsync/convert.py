@@ -79,6 +79,8 @@ def postprocess(md: str) -> str:
         # a fence are the fence's own indentation (e.g. a code block inside a list).
         line_end = r"(?=\n|\Z)" if i == len(parts) - 1 else r"(?=\n)"
         text = re.sub(rf"[ \t]+{line_end}", "", parts[i])  # trailing spaces
+        # `<br><br>` gives two hard breaks in a row, which is just a paragraph break.
+        text = re.sub(r"(?:\\\n){2,}", "\n\n", text)
         parts[i] = re.sub(r"\n{3,}", "\n\n", text)
     return FENCE.join(parts).strip("\n") + "\n"
 

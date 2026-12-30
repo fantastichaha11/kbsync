@@ -111,6 +111,74 @@ def test_unwraps_emphasis_that_only_wraps_an_image():
     assert clean(html) == '<p><img src="https://x.com/a.png"/></p>'
 
 
+def test_removes_table_of_contents_lists_including_nested_items():
+    toc = (
+        '<ul><li><a href="#a">A</a></li>'
+        '<li><a href="#b">B</a><ul><li><a href="#c">C</a></li></ul></li></ul>'
+    )
+    assert clean(f"{toc}<p>x</p>") == "<p>x</p>"
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<ul><li><a href="#a">A</a> and more text</li><li><a href="#b">B</a></li></ul>',
+        '<ul><li><a href="https://x.com">A</a></li><li><a href="#b">B</a></li></ul>',
+        '<ul><li><a href="#a">Only one entry</a></li></ul>',
+        "<ul><li>plain</li><li>items</li></ul>",
+    ],
+)
+def test_keeps_lists_that_are_not_a_table_of_contents(html):
+    assert "<li>" in clean(html)
+
+
+SIGN_OFF = (
+    "<p>OptiSigns is the leader in "
+    '<a href="https://www.optisigns.com/">digital signage software</a>. If you have any '
+    "additional questions, concerns or any feedback about OptiSigns, feel free to reach "
+    'out to our support team at <a href="mailto:support@optisigns.com">'
+    "support@optisigns.com</a>.</p>"
+)
+
+
+def test_removes_the_sign_off_that_follows_a_thats_all_heading():
+    assert clean(f"<p>Real.</p><h3>That&rsquo;s all!</h3>{SIGN_OFF}") == "<p>Real.</p>"
+
+
+def test_removes_the_contact_paragraph_when_there_is_no_heading():
+    html = (
+        "<p>Real.</p><p>If you have any additional questions or any feedback about "
+        "OptiSigns, feel free to reach out to our support team at support@optisigns.com"
+        "</p>"
+    )
+    assert clean(html) == "<p>Real.</p>"
+
+
+def test_keeps_specific_closing_remarks_and_other_contact_text():
+    kept = (
+        "<h2>That's all! Congratulations!</h2><p>You added an app.</p>"
+        "<p>If you still need help, contact support@optisigns.com.</p>"
+    )
+    assert clean(kept) == kept
+
+
+@pytest.mark.parametrize(
+    ("href", "expected"),
+    [
+        ("https://hc.test/a/2?ref=related", "https://hc.test/a/2"),
+        ("https://hc.test/a/2?ref=related&x=1", "https://hc.test/a/2?x=1"),
+        ("https://hc.test/a/2?ref=related#top", "https://hc.test/a/2#top"),
+        ("https://x.com/a?utm=1&ref=other", "https://x.com/a?utm=1&ref=other"),
+    ],
+)
+def test_strips_the_related_articles_tracking_marker(href, expected):
+    assert clean_html(f'<p><a href="{href}">t</a></p>', URL).a["href"] == expected
+
+
+def test_emphasis_inside_headings_is_dropped():
+    assert clean("<h2><strong>1) Setup</strong></h2>") == "<h2>1) Setup</h2>"
+
+
 def test_removes_links_without_text_or_media_but_keeps_image_links():
     assert clean('<p>a <a href="https://x.com"> </a>b</p>') == "<p>a b</p>"
     image_link = '<a href="https://x.com"><img src="https://x.com/a.png"/></a>'

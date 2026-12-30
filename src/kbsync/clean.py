@@ -7,7 +7,7 @@ isolation. The order in `clean_html` matters: see the comments there.
 from __future__ import annotations
 
 import re
-from urllib.parse import urljoin
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
@@ -44,8 +44,14 @@ def clean_html(html: str | None, article_url: str) -> BeautifulSoup:
     _demote_h1(soup)
     _normalize_layout_tags(soup)
     _strip_attributes(soup)
+    _remove_toc_lists(
+        soup
+    )  # while in-page links are still "#..." (before they are made absolute)
     _normalize_links(soup, article_url)  # after stripping: only href/src remain
     _normalize_text(soup)
+    _remove_boilerplate(
+        soup
+    )  # after text is normalized, so quotes and spaces compare equal
     _merge_adjacent_emphasis(
         soup
     )  # after spans are unwrapped, so they cannot separate tags
@@ -126,6 +132,77 @@ def _strip_attributes(soup: BeautifulSoup) -> None:
         tag.attrs = {k: v for k, v in tag.attrs.items() if k in KEEP_ATTRS}
 
 
+def _own_list_text(item: Tag, only_anchors: bool) -> str:
+    """Text of a list item itself, excluding any nested list. Optionally only in-page links."""
+    parts = []
+    for node in item.find_all(string=True):
+        if node.find_parent(["ul", "ol"]) is not item.parent:
+            continue  # belongs to a nested list
+        if only_anchors:
+            link = node.find_parent("a")
+            if link is None or not (link.get("href") or "").startswith("#"):
+                continue
+        parts.append(str(node))
+    return "".join("".join(parts).split())  # whitespace-insensitive
+
+
+def _is_toc(lst: Tag) -> bool:
+    items = lst.find_all("li")
+    if len(items) < 2:
+        return False
+    # Every item is nothing but a link to a place on the same page.
+    return all(
+        (text := _own_list_text(item, only_anchors=False))
+        and text == _own_list_text(item, only_anchors=True)
+        for item in items
+    )
+
+
+def _remove_toc_lists(soup: BeautifulSoup) -> None:
+    """A table of contents is navigation: the headings already carry the same information."""
+    for lst in soup.find_all(["ul", "ol"]):
+        if lst.decomposed or lst.find_parent(["ul", "ol"]) is not None:
+            continue
+        if _is_toc(lst):
+            lst.decompose()
+
+
+CLOSING_HEADING_RE = re.compile(r"^that's all!?$", re.IGNORECASE)
+CLOSING_PARAGRAPH_RE = re.compile(
+    r"^(optisigns is (the|a) leader in digital signage software\.?\s*)?"
+    r"if you have any (additional )?(questions|concerns).*support@optisigns\.com\.?$",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+def _plain_text(tag: Tag) -> str:
+    return " ".join(tag.get_text().replace("\u2019", "'").split())
+
+
+def _remove_boilerplate(soup: BeautifulSoup) -> None:
+    """Drop the sign-off copied into every article ("That's all! ... email support").
+
+    It carries no information about the article, but would appear in the last chunk of
+    hundreds of articles and compete with real answers.
+    """
+    for heading in soup.find_all(["h1", "h2", "h3", "h4", "h5", "h6"]):
+        if not CLOSING_HEADING_RE.match(_plain_text(heading)):
+            continue
+        following = heading.find_next_sibling()
+        heading.decompose()
+        while (
+            following is not None
+            and following.name == "p"
+            and CLOSING_PARAGRAPH_RE.match(_plain_text(following))
+        ):
+            nxt = following.find_next_sibling()
+            following.decompose()
+            following = nxt
+    for para in soup.find_all("p"):
+        if CLOSING_PARAGRAPH_RE.match(_plain_text(para)):
+            para.decompose()
+
+
 def _fix_url(href: str, base: str) -> str | None:
     """Return an absolute URL, or None when `href` is not a usable link."""
     href = href.strip()
@@ -143,13 +220,23 @@ def _fix_url(href: str, base: str) -> str | None:
     return None  # e.g. a page title typed into the link field
 
 
+def _strip_tracking(url: str) -> str:
+    """Remove the `ref=related` marker Zendesk adds to links in "Related Articles"."""
+    parts = urlsplit(url)
+    query = parse_qsl(parts.query, keep_blank_values=True)
+    kept = [(k, v) for k, v in query if (k, v) != ("ref", "related")]
+    if len(kept) == len(query):
+        return url  # untouched, so other URLs are never re-encoded
+    return urlunsplit(parts._replace(query=urlencode(kept)))
+
+
 def _normalize_links(soup: BeautifulSoup, article_url: str) -> None:
     for link in soup.find_all("a"):
         fixed = _fix_url(link.get("href") or "", article_url)
         if fixed is None:
             link.unwrap()  # keep the text, drop the broken link
         else:
-            link["href"] = fixed
+            link["href"] = _strip_tracking(fixed)
     for media in soup.find_all(["img", "iframe", "video"]):
         src = (media.get("src") or "").strip()
         if src:
@@ -198,7 +285,9 @@ def _simplify_emphasis(soup: BeautifulSoup) -> None:
         nested = tag.find_parent(tag.name) is not None
         # `<strong><img></strong>` would become `**![image](...)**`.
         only_image = not tag.get_text(strip=True) and tag.find("img") is not None
-        if nested or only_image:
+        # Headings are already bold: `## **Title**` is just noise.
+        in_heading = tag.find_parent(["h1", "h2", "h3", "h4", "h5", "h6"]) is not None
+        if nested or only_image or in_heading:
             tag.unwrap()
 
 

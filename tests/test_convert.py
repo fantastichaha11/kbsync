@@ -30,6 +30,10 @@ def test_line_break_survives_whitespace_cleanup():
     assert md("<p>a<br>b</p>") == "a\\\nb\n"
 
 
+def test_two_line_breaks_in_a_row_become_a_paragraph_break():
+    assert md("<p>a<br><br>b</p>") == "a\n\nb\n"
+
+
 def test_link_and_image_inside_link_keeps_both_urls():
     out = md(
         '<p><a href="https://x.com"><img src="https://x.com/i.png" alt="shot"></a></p>'
@@ -120,6 +124,11 @@ def test_postprocess_trims_trailing_spaces_and_collapses_blank_lines():
 def test_postprocess_leaves_code_blocks_untouched():
     code = "```\nx  \n\n\n\ny\n```"
     assert postprocess(f"a\n\n{code}\n\nb") == f"a\n\n{code}\n\nb\n"
+
+
+def test_postprocess_keeps_backslash_lines_inside_code():
+    code = "```\nrun \\\n\\\nmore\n```"  # e.g. shell line continuations
+    assert postprocess(f"a\n\n{code}\n") == f"a\n\n{code}\n"
 
 
 def test_postprocess_is_idempotent():
