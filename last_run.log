@@ -1,4 +1,4 @@
-2026-12-31 11:37:07,825 INFO scraped 404 articles (0 invalid)
-2026-12-31 11:38:29,981 INFO plan: added=0 updated=0 skipped=404 removed=0 cleaned=0
-2026-12-31 11:38:29,983 INFO SUMMARY: added=0 updated=0 skipped=404 removed=0 cleaned=0 failed=0 (documents: +0 -0)
-2026-12-31 11:38:29,986 INFO finished with status=ok in 86s
+2026-12-31 11:50:07,782 INFO scraped 404 articles (0 invalid)
+2026-12-31 11:51:27,107 INFO plan: added=0 updated=0 skipped=404 removed=0 cleaned=0
+2026-12-31 11:51:27,109 INFO SUMMARY: added=0 updated=0 skipped=404 removed=0 cleaned=0 failed=0 (documents: +0 -0)
+2026-12-31 11:51:27,112 INFO finished with status=ok in 83s
