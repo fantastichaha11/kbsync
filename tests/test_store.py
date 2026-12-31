@@ -1,17 +1,23 @@
 from types import SimpleNamespace
 
+import pytest
 from google.genai import types
 
-from kbsync.ask import extract_sources, file_search_tool, format_answer
-from kbsync.prompts import SYSTEM_PROMPT
-from kbsync.store import (
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.ask import (
+    chat_loop,
+    extract_sources,
+    file_search_tool,
+    format_answer,
+)
+from kbsync.upload.prompts import SYSTEM_PROMPT
+from kbsync.upload.store import (
     DocumentSpec,
     FakeStore,
     from_custom_metadata,
     to_custom_metadata,
 )
-from kbsync.sync import PIPELINE_VERSION, build_specs, content_hash
-from kbsync.zendesk import Article
+from kbsync.upload.sync import PIPELINE_VERSION, build_specs, content_hash
 
 
 def make_article(body: str = "<p>Hello world.</p>") -> Article:
@@ -56,7 +62,7 @@ def test_hash_changes_with_content_and_with_pipeline_version(monkeypatch):
     assert content_hash(["a", "b"]) != content_hash(["a", "c"])
     assert content_hash(["ab"]) != content_hash(["a", "b"])  # boundaries count
     before = content_hash(["a"])
-    monkeypatch.setattr("kbsync.sync.PIPELINE_VERSION", "2")
+    monkeypatch.setattr("kbsync.upload.sync.PIPELINE_VERSION", "2")
     assert content_hash(["a"]) != before
 
 
@@ -160,3 +166,53 @@ def test_format_answer_without_citations_and_debug_listing():
     assert "Article URL: none cited" in format_answer(_interaction([]))
     debug = format_answer(_interaction([_citation("https://a", 0)]), debug=True)
     assert "- T (chunk 0/3) https://a" in debug
+
+
+def _session(inputs: list, answer):
+    """Run chat_loop with scripted input; returns (exit code, everything printed)."""
+    feed = iter(inputs)
+    printed: list[str] = []
+
+    def read(_prompt: str) -> str:
+        item = next(feed)
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+    return chat_loop(answer, read=read, write=printed.append), "\n".join(printed)
+
+
+def test_chat_answers_several_questions_then_exits_on_exit():
+    asked: list[str] = []
+
+    def answer(question: str) -> str:
+        asked.append(question)
+        return f"answer to {question}"
+
+    code, out = _session(["first?", "  second?  ", "exit", "never asked"], answer)
+    assert code == 0 and asked == ["first?", "second?"]
+    assert "answer to first?" in out and "answer to second?" in out
+
+
+def test_chat_ignores_empty_lines_and_accepts_quit_in_any_case():
+    asked: list[str] = []
+    code, _ = _session(["", "   ", "q1", "QUIT"], lambda q: asked.append(q) or "ok")
+    assert code == 0 and asked == ["q1"]
+
+
+@pytest.mark.parametrize("stop", [EOFError(), KeyboardInterrupt()])
+def test_chat_ends_cleanly_on_ctrl_d_and_ctrl_c(stop):
+    code, _ = _session(["q1", stop], lambda q: "ok")
+    assert code == 0
+
+
+def test_chat_survives_a_failed_question():
+    def answer(question: str) -> str:
+        if question == "bad":
+            raise RuntimeError("quota exceeded")
+        return "fine"
+
+    code, out = _session(["bad", "good", "exit"], answer)
+    assert code == 0
+    assert "Could not get an answer: RuntimeError: quota exceeded" in out
+    assert "fine" in out

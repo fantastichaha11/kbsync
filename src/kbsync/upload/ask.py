@@ -1,6 +1,11 @@
 """Ask OptiBot a question: Gemini Interactions API + the File Search tool.
 
-Usage:  uv run python -m kbsync.ask "How do I add a YouTube video?"
+Usage:  uv run python -m kbsync.upload.ask "How do I add a YouTube video?"   # one question
+        uv run python -m kbsync.upload.ask                                    # ask many, one after another
+
+In the second form, type a question and press Enter; an empty line is ignored and
+`exit`, `quit`, Ctrl+D or Ctrl+C ends the session. Each question is answered on its
+own (no chat memory), like a fresh question to the support bot.
 
 The answer comes from `interaction.output_text`. The sources come from the
 `file_citation` annotations on the answer text (each carries the chunk's
@@ -11,13 +16,14 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
 from google import genai
 
 from kbsync.config import Settings
-from kbsync.prompts import SYSTEM_PROMPT
+from kbsync.upload.prompts import SYSTEM_PROMPT
 
 
 @dataclass(frozen=True)
@@ -89,9 +95,37 @@ def format_answer(interaction: Any, *, debug: bool = False) -> str:
     return "\n".join(lines)
 
 
+EXIT_WORDS = {"exit", "quit", ":q"}
+
+
+def chat_loop(
+    answer: Callable[[str], str],
+    read: Callable[[str], str] = input,
+    write: Callable[[str], None] = print,
+) -> int:
+    """Read questions until the user quits. One failed question does not end the session."""
+    write('Ask OptiBot a question. Type "exit" (or press Ctrl+D) to quit.')
+    while True:
+        try:
+            question = read("\n> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            write("")
+            return 0
+        if not question:
+            continue
+        if question.lower() in EXIT_WORDS:
+            return 0
+        try:
+            write("\n" + answer(question))
+        except Exception as exc:  # noqa: BLE001 - a network or quota error must not end the session
+            write(f"Could not get an answer: {type(exc).__name__}: {exc}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("question")
+    parser.add_argument(
+        "question", nargs="?", help="omit it to ask several questions in a row"
+    )
     parser.add_argument(
         "--store", help="File Search store name (default: look up by display name)"
     )
@@ -109,16 +143,23 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     client = genai.Client(api_key=settings.api_key)
 
-    from kbsync.store import (
+    from kbsync.upload.store import (
         GeminiStore,
     )  # local import: keeps `ask` importable without a key
 
+    # Looked up once, so a whole session costs one store lookup, not one per question.
     store_name = (
         args.store or GeminiStore(client, settings.store_display_name).store_name
     )
-    interaction = ask(client, settings, store_name, args.question)
-    print(format_answer(interaction, debug=args.debug))
-    return 0
+
+    def answer(question: str) -> str:
+        interaction = ask(client, settings, store_name, question)
+        return format_answer(interaction, debug=args.debug)
+
+    if args.question:
+        print(answer(args.question))
+        return 0
+    return chat_loop(answer)
 
 
 if __name__ == "__main__":

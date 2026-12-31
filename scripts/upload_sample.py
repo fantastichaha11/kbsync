@@ -20,9 +20,9 @@ from pathlib import Path
 from google import genai
 
 from kbsync.config import Settings
-from kbsync.store import GeminiStore
-from kbsync.sync import build_specs
-from kbsync.zendesk import Article
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.store import GeminiStore
+from kbsync.upload.sync import build_specs
 
 
 def main() -> int:

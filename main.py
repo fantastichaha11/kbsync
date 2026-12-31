@@ -17,8 +17,8 @@ import time
 from google import genai
 
 from kbsync.config import Settings
-from kbsync.job import Outcome, run_job
-from kbsync.report import (
+from kbsync.job.job import Outcome, run_job
+from kbsync.job.report import (
     LogCapture,
     RunReport,
     publish_run,
@@ -26,9 +26,9 @@ from kbsync.report import (
     utc_now,
     write_report,
 )
-from kbsync.store import GeminiStore
-from kbsync.sync import PIPELINE_VERSION
-from kbsync.zendesk import ZendeskClient
+from kbsync.scrape.zendesk import ZendeskClient
+from kbsync.upload.store import GeminiStore
+from kbsync.upload.sync import PIPELINE_VERSION
 
 log = logging.getLogger("kbsync")
 LOG_FORMAT = "%(asctime)s %(levelname)s %(message)s"

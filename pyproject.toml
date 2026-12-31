@@ -1,7 +1,7 @@
 [project]
 name = "kbsync"
 version = "0.1.0"
-description = "Add your description here"
+description = "Help Center articles to clean Markdown to a Gemini File Search store, synced daily"
 readme = "README.md"
 authors = [
     { name = "boi" }
@@ -15,9 +15,6 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "tenacity>=9.1.4",
 ]
-
-[project.scripts]
-kbsync = "kbsync:main"
 
 [build-system]
 requires = ["uv_build>=0.14.0,<0.15.0"]

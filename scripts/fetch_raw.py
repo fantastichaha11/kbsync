@@ -12,7 +12,7 @@ import re
 import statistics
 
 from kbsync.config import Settings
-from kbsync.zendesk import ZendeskClient
+from kbsync.scrape.zendesk import ZendeskClient
 
 MIN_ARTICLES = 30  # the assignment's minimum
 TAG_RE = re.compile(r"<[^>]+>")

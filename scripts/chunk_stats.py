@@ -11,10 +11,10 @@ import json
 import statistics
 import sys
 
-from kbsync.chunk import FENCE, MAX_WORDS, MIN_WORDS, chunk_article, lost_words
 from kbsync.config import Settings
-from kbsync.convert import html_to_markdown
-from kbsync.zendesk import Article
+from kbsync.scrape.convert import html_to_markdown
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.chunk import FENCE, MAX_WORDS, MIN_WORDS, chunk_article, lost_words
 
 
 def percentile(values: list[int], q: float) -> int:

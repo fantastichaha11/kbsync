@@ -11,8 +11,8 @@ import sys
 from pathlib import Path
 
 from kbsync.config import Settings
-from kbsync.render import article_filename, render_article
-from kbsync.zendesk import Article
+from kbsync.scrape.render import article_filename, render_article
+from kbsync.scrape.zendesk import Article
 
 OUT_DIR = Path("articles")
 

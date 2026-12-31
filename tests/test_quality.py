@@ -1,7 +1,7 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from kbsync.quality import (
+from kbsync.scrape.quality import (
     Counts,
     compare,
     count_html,
@@ -9,7 +9,7 @@ from kbsync.quality import (
     evaluate,
     hygiene_issues,
 )
-from kbsync.zendesk import Article
+from kbsync.scrape.zendesk import Article
 
 
 def html_counts(html: str) -> Counts:

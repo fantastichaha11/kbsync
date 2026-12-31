@@ -1,6 +1,6 @@
 import pytest
 
-from kbsync.convert import html_to_markdown, postprocess
+from kbsync.scrape.convert import html_to_markdown, postprocess
 
 URL = "https://hc.test/hc/en-us/articles/1-example"
 

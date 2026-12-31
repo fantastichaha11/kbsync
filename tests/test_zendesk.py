@@ -1,7 +1,7 @@
 import httpx
 import pytest
 
-from kbsync.zendesk import ZendeskClient
+from kbsync.scrape.zendesk import ZendeskClient
 
 BASE = "https://hc.test/api"
 

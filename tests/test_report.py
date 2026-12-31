@@ -7,7 +7,7 @@ import pytest
 import respx
 
 import main
-from kbsync.report import (
+from kbsync.job.report import (
     GITHUB_API,
     LogCapture,
     RunReport,

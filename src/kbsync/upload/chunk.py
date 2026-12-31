@@ -16,8 +16,8 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from kbsync.convert import html_to_markdown
-from kbsync.zendesk import Article
+from kbsync.scrape.convert import html_to_markdown
+from kbsync.scrape.zendesk import Article
 
 MAX_WORDS = 400  # hard cap per chunk, header included
 TARGET_WORDS = 350  # sections are merged up to this size, long ones are split to it

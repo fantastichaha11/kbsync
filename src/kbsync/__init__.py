@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from kbsync!")
+"""kbsync: Help Center articles -> clean Markdown -> Gemini File Search, kept in sync daily."""

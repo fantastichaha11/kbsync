@@ -1,7 +1,7 @@
 """Check the HTML -> Markdown conversion on every cached article and write reports/quality.md.
 
 Usage:  uv run python scripts/quality_report.py
-Exits non-zero when a strict check fails (see kbsync.quality for what is checked and why).
+Exits non-zero when a strict check fails (see kbsync.scrape.quality for what is checked and why).
 """
 
 from __future__ import annotations
@@ -12,8 +12,8 @@ from collections import defaultdict
 from pathlib import Path
 
 from kbsync.config import Settings
-from kbsync.quality import STRICT_METRICS, WARN_METRICS, ArticleQuality, evaluate
-from kbsync.zendesk import Article
+from kbsync.scrape.quality import STRICT_METRICS, WARN_METRICS, ArticleQuality, evaluate
+from kbsync.scrape.zendesk import Article
 
 REPORT = Path("reports/quality.md")
 EXAMPLES = 5

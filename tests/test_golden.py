@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from kbsync.render import render_article
-from kbsync.zendesk import Article
+from kbsync.scrape.render import render_article
+from kbsync.scrape.zendesk import Article
 
 HERE = Path(__file__).parent
 FIXTURES = sorted((HERE / "fixtures").glob("*.json"))

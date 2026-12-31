@@ -1,6 +1,6 @@
 import pytest
 
-from kbsync.clean import clean_html
+from kbsync.scrape.clean import clean_html
 
 URL = "https://hc.test/hc/en-us/articles/1-example"
 

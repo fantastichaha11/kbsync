@@ -2,7 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from kbsync.chunk import (
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.chunk import (
     FENCE,
     MAX_WORDS,
     chunk_article,
@@ -15,7 +16,6 @@ from kbsync.chunk import (
     split_blocks,
     split_oversize,
 )
-from kbsync.zendesk import Article
 
 URL = "https://hc.test/hc/en-us/articles/1-t"
 
@@ -245,7 +245,7 @@ FIXTURES = sorted((Path(__file__).parent / "fixtures").glob("*.json"))
 def test_every_real_fixture_chunks_cleanly(fixture: Path):
     article = Article.model_validate_json(fixture.read_text(encoding="utf-8"))
     chunks = chunk_article(article, "Category \u203a Section")
-    from kbsync.convert import html_to_markdown
+    from kbsync.scrape.convert import html_to_markdown
 
     body = html_to_markdown(article.body, article.html_url)
     for c in chunks:

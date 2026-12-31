@@ -6,9 +6,9 @@ import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
-from kbsync.store import KnowledgeStore
-from kbsync.sync import Plan, Result, apply_plan, build_specs, plan_sync
-from kbsync.zendesk import Article
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.store import KnowledgeStore
+from kbsync.upload.sync import Plan, Result, apply_plan, build_specs, plan_sync
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,11 @@ def run_job(
         local[str(article.id)] = build_specs(article, breadcrumb(article.section_id))
     if not local:
         raise RuntimeError("the scrape returned no articles: refusing to sync")
+    log.info(
+        "corpus: %d articles -> %d chunks (one chunk = one document in the store)",
+        len(local),
+        sum(len(specs) for specs in local.values()),
+    )
 
     remote = store.list_documents()
     plan = plan_sync(local, remote)

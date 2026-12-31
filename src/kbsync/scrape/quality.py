@@ -15,9 +15,9 @@ from dataclasses import dataclass, field
 
 from bs4 import BeautifulSoup, Tag
 
-from kbsync.clean import clean_html
-from kbsync.convert import FENCE, soup_to_markdown
-from kbsync.zendesk import Article
+from kbsync.scrape.clean import clean_html
+from kbsync.scrape.convert import FENCE, soup_to_markdown
+from kbsync.scrape.zendesk import Article
 
 HEADING_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"]
 # The converter reproduces these exactly, so any difference is a bug. `list_items` is fuzzier

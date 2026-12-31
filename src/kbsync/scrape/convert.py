@@ -8,7 +8,7 @@ from typing import Any
 from bs4 import BeautifulSoup, Tag
 from markdownify import MarkdownConverter
 
-from kbsync.clean import clean_html
+from kbsync.scrape.clean import clean_html
 
 # Defaults of markdownify that do NOT suit us: setext headings (`===`), cycling bullets,
 # escaped underscores (`my\_file`), two-space line breaks (stripped by postprocess), and

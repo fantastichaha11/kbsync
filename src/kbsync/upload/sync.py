@@ -7,9 +7,9 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
-from kbsync.chunk import chunk_article
-from kbsync.store import DocumentSpec, KnowledgeStore, RemoteDoc
-from kbsync.zendesk import Article
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.chunk import chunk_article
+from kbsync.upload.store import DocumentSpec, KnowledgeStore, RemoteDoc
 
 log = logging.getLogger(__name__)
 

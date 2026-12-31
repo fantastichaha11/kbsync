@@ -7,8 +7,8 @@ import re
 from pathlib import PurePosixPath
 from urllib.parse import urlparse
 
-from kbsync.convert import html_to_markdown
-from kbsync.zendesk import Article
+from kbsync.scrape.convert import html_to_markdown
+from kbsync.scrape.zendesk import Article
 
 MAX_STEM_LENGTH = 120  # keeps full paths comfortably below the Windows limit
 UNSAFE_FILENAME_CHARS = re.compile(r"[^A-Za-z0-9._-]+")

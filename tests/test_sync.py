@@ -1,9 +1,9 @@
 import pytest
 
-from kbsync.job import run_job
-from kbsync.store import DocumentSpec, FakeStore, RemoteDoc
-from kbsync.sync import apply_plan, plan_sync
-from kbsync.zendesk import Article
+from kbsync.job.job import run_job
+from kbsync.scrape.zendesk import Article
+from kbsync.upload.store import DocumentSpec, FakeStore, RemoteDoc
+from kbsync.upload.sync import apply_plan, plan_sync
 
 
 def make_article(article_id: int, words: int = 50, tag: str = "a") -> Article:
@@ -144,7 +144,7 @@ def test_pipeline_version_bump_reuploads_everything(monkeypatch):
     store = FakeStore()
     articles = [make_article(i) for i in range(1, 4)]
     sync(store, articles)
-    monkeypatch.setattr("kbsync.sync.PIPELINE_VERSION", "2")
+    monkeypatch.setattr("kbsync.upload.sync.PIPELINE_VERSION", "2")
     result = sync(store, articles).result
     assert result.updated == 3 and not result.failed
 
@@ -214,3 +214,13 @@ def test_malformed_remote_metadata_means_update_not_crash():
     result = apply_plan(store, plan)
     assert result.updated == 1
     assert name not in store.docs and len(store.docs) == 1
+
+
+def test_the_run_logs_how_many_articles_and_chunks_it_has(caplog):
+    caplog.set_level("INFO", logger="kbsync.job.job")
+    store = FakeStore()
+    sync(store, [make_article(1), make_article(2, words=1000)])
+    line = next(
+        r.getMessage() for r in caplog.records if r.getMessage().startswith("corpus:")
+    )
+    assert f"2 articles -> {len(store.docs)} chunks" in line

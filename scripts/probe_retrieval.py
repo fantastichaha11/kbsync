@@ -16,7 +16,7 @@ from google import genai
 from google.genai import types
 
 from kbsync.config import Settings
-from kbsync.store import GeminiStore
+from kbsync.upload.store import GeminiStore
 
 
 def main() -> int:
