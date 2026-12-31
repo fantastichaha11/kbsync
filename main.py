@@ -1,7 +1,10 @@
 """Daily job: scrape the Help Center, convert, chunk, and sync the changes to Gemini.
 
-python main.py             # real run, exit 0 on success, 1 if anything failed
-python main.py --dry-run   # show what would change, touch nothing
+    python main.py             # real run, exit 0 on success, 1 if anything failed
+    python main.py --dry-run   # show what would change, touch nothing
+
+Every run writes last_run.json (and, if GIST_ID / GIST_TOKEN are set, publishes it
+and the run log to a public Gist).
 """
 
 from __future__ import annotations
@@ -14,11 +17,21 @@ import time
 from google import genai
 
 from kbsync.config import Settings
-from kbsync.job import run_job
+from kbsync.job import Outcome, run_job
+from kbsync.report import (
+    LogCapture,
+    RunReport,
+    publish_gist,
+    shorten_errors,
+    utc_now,
+    write_report,
+)
 from kbsync.store import GeminiStore
+from kbsync.sync import PIPELINE_VERSION
 from kbsync.zendesk import ZendeskClient
 
 log = logging.getLogger("kbsync")
+LOG_FORMAT = "%(asctime)s %(levelname)s %(message)s"
 
 
 class _DropRequestLogs(logging.Filter):
@@ -26,6 +39,60 @@ class _DropRequestLogs(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         return not record.getMessage().startswith("HTTP Request:")
+
+
+def _counts(outcome: Outcome) -> dict[str, int]:
+    plan = outcome.plan
+    if outcome.result is None:  # dry run: what *would* happen
+        return {
+            "added": len(plan.added),
+            "updated": len(plan.updated),
+            "skipped": plan.skipped,
+            "removed": len(plan.removed),
+            "cleaned": len(plan.cleaned),
+        }
+    r = outcome.result
+    return {
+        "added": r.added,
+        "updated": r.updated,
+        "skipped": r.skipped,
+        "removed": r.removed,
+        "cleaned": r.cleaned,
+        "failed": len(r.failed),
+        "uploaded_documents": r.uploaded_docs,
+        "deleted_documents": r.deleted_docs,
+    }
+
+
+def _sync(settings: Settings, args: argparse.Namespace, report: RunReport) -> bool:
+    """Run the sync and fill `report`. Returns True if everything went well."""
+    client = genai.Client(api_key=settings.api_key)
+    store = GeminiStore(client, settings.store_display_name, create=not args.dry_run)
+    with ZendeskClient(settings.help_center_url) as zendesk:
+        articles = list(zendesk.articles(limit=settings.max_articles))
+        report.scraped, report.invalid = len(articles), zendesk.invalid_count
+        log.info("scraped %d articles (%d invalid)", len(articles), report.invalid)
+        outcome = run_job(
+            store,
+            articles,
+            zendesk.breadcrumb,
+            invalid_count=zendesk.invalid_count,
+            dry_run=args.dry_run,
+            workers=args.workers,
+        )
+    report.counts = _counts(outcome)
+    if outcome.result is None:
+        log.info(
+            "DRY RUN: would %s", " ".join(f"{k}={v}" for k, v in report.counts.items())
+        )
+        report.status = "dry_run"
+        return True
+    log.info("SUMMARY: %s", outcome.result.summary())
+    report.failures = shorten_errors(outcome.result.failed)
+    for article_id, error in report.failures.items():
+        log.error("failed %s: %s", article_id, error)
+    report.status = "ok" if outcome.ok else "failed"
+    return outcome.ok
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,11 +103,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args(argv)
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s %(levelname)s %(message)s",
-        stream=sys.stdout,
-    )
+    capture = LogCapture()
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, stream=sys.stdout)
+    capture.setFormatter(logging.Formatter(LOG_FORMAT))
+    logging.getLogger().addHandler(capture)
     for handler in logging.getLogger().handlers:
         handler.addFilter(_DropRequestLogs())
 
@@ -48,47 +114,42 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.api_key:
         log.error("API_KEY is not set")
         return 2
+    secrets = [settings.api_key, settings.gist_token or ""]
 
-    started = time.monotonic()
+    started_at, clock = utc_now(), time.monotonic()
+    report = RunReport(
+        status="failed",
+        started_at=started_at,
+        finished_at=started_at,
+        duration_seconds=0.0,
+        pipeline_version=PIPELINE_VERSION,
+        git_sha=settings.git_sha,
+    )
     try:
-        client = genai.Client(api_key=settings.api_key)
-        store = GeminiStore(
-            client, settings.store_display_name, create=not args.dry_run
-        )
-        with ZendeskClient(settings.help_center_url) as zendesk:
-            articles = list(zendesk.articles(limit=settings.max_articles))
-            log.info(
-                "scraped %d articles (%d invalid)", len(articles), zendesk.invalid_count
-            )
-            outcome = run_job(
-                store,
-                articles,
-                zendesk.breadcrumb,
-                invalid_count=zendesk.invalid_count,
-                dry_run=args.dry_run,
-                workers=args.workers,
-            )
-    except Exception:
+        ok = _sync(settings, args, report)
+    except Exception as exc:
         log.exception("run failed before the sync could finish")
-        return 1
+        report.failures = shorten_errors({"run": f"{type(exc).__name__}: {exc}"})
+        ok = False
+    report.finished_at = utc_now()
+    report.duration_seconds = round(time.monotonic() - clock, 1)
+    log.info("finished with status=%s in %.0fs", report.status, report.duration_seconds)
 
-    elapsed = time.monotonic() - started
-    if outcome.result is None:
-        plan = outcome.plan
-        log.info(
-            "DRY RUN: would add=%d update=%d skip=%d remove=%d clean=%d (%.0fs)",
-            len(plan.added),
-            len(plan.updated),
-            plan.skipped,
-            len(plan.removed),
-            len(plan.cleaned),
-            elapsed,
-        )
-        return 0
-    log.info("SUMMARY: %s in %.0fs", outcome.result.summary(), elapsed)
-    for article_id, error in outcome.result.failed.items():
-        log.error("failed %s: %s", article_id, error)
-    return 0 if outcome.ok else 1
+    if not args.dry_run:
+        write_report(settings.report_path, report, secrets)
+        if settings.gist_id and settings.gist_token:
+            try:
+                url = publish_gist(
+                    settings.gist_id,
+                    settings.gist_token,
+                    report,
+                    capture.lines,
+                    secrets,
+                )
+                log.info("published last run to %s", url)
+            except Exception as exc:  # noqa: BLE001 - reporting must never fail the job
+                log.warning("could not publish the report: %s", type(exc).__name__)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
