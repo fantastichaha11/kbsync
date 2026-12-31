@@ -33,3 +33,8 @@ dev = [
 
 [tool.ruff]
 extend-exclude = ["scripts/*.ipynb"]
+
+[tool.pytest.ini_options]
+# main.py lives at the repo root; this makes `import main` work for plain `pytest`, too.
+pythonpath = ["."]
+testpaths = ["tests"]
