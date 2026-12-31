@@ -3,7 +3,8 @@
     python main.py             # real run, exit 0 on success, 1 if anything failed
     python main.py --dry-run   # show what would change, touch nothing
 
-Every real run writes last_run.json (see REPORT_PATH).
+Every real run writes last_run.json (see REPORT_PATH) and, if PUBLISH_REPO and
+PUBLISH_TOKEN are set, commits it with the run log to a branch of the repo.
 """
 
 from __future__ import annotations
@@ -18,7 +19,9 @@ from google import genai
 from kbsync.config import Settings
 from kbsync.job import Outcome, run_job
 from kbsync.report import (
+    LogCapture,
     RunReport,
+    publish_run,
     shorten_errors,
     utc_now,
     write_report,
@@ -100,7 +103,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args(argv)
 
+    capture = LogCapture()
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, stream=sys.stdout)
+    capture.setFormatter(logging.Formatter(LOG_FORMAT))
+    logging.getLogger().addHandler(capture)
     for handler in logging.getLogger().handlers:
         handler.addFilter(_DropRequestLogs())
 
@@ -108,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.api_key:
         log.error("API_KEY is not set")
         return 2
-    secrets = [settings.api_key]
+    secrets = [settings.api_key, settings.publish_token or ""]
 
     started_at, clock = utc_now(), time.monotonic()
     report = RunReport(
@@ -131,6 +137,19 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.dry_run:
         write_report(settings.report_path, report, secrets)
+        if settings.publish_repo and settings.publish_token:
+            try:
+                url = publish_run(
+                    settings.publish_repo,
+                    settings.publish_token,
+                    settings.publish_branch,
+                    report,
+                    capture.lines,
+                    secrets,
+                )
+                log.info("published the run report to %s", url)
+            except Exception as exc:  # noqa: BLE001 - reporting must never fail the job
+                log.warning("could not publish the report: %s", type(exc).__name__)
     return 0 if ok else 1
 
 

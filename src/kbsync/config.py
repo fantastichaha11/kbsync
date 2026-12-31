@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     help_center_url: str = "https://support.optisigns.com/api/v2/help_center/en-us"
     max_articles: int | None = None
     raw_cache_dir: Path = Path("data/raw")
+    # Optional: commit the run report to a branch of this repo (see report.py).
+    publish_repo: str | None = None  # "owner/name"
+    publish_token: str | None = None  # fine-grained token, Contents: read and write
+    publish_branch: str = "job-logs"
     # Where the run report is written (the workflow mounts a folder for it).
     report_path: Path = Path("last_run.json")
     git_sha: str = ""
