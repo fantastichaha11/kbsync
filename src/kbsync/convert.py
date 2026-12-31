@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from bs4 import Tag
+from bs4 import BeautifulSoup, Tag
 from markdownify import MarkdownConverter
 
 from kbsync.clean import clean_html
@@ -78,13 +78,17 @@ def postprocess(md: str) -> str:
         # Only the final segment may end the document: elsewhere, trailing spaces before
         # a fence are the fence's own indentation (e.g. a code block inside a list).
         line_end = r"(?=\n|\Z)" if i == len(parts) - 1 else r"(?=\n)"
-        text = re.sub(rf"[ \t]+{line_end}", "", parts[i])  # trailing spaces
-        # `<br><br>` gives two hard breaks in a row, which is just a paragraph break.
-        text = re.sub(r"(?:\\\n){2,}", "\n\n", text)
+        # `<br><br>` gives two hard breaks in a row, which is just a paragraph break. This
+        # must run first: it also swallows the space that sits before each backslash.
+        text = re.sub(r"(?:[ \t]*\\\n){2,}", "\n\n", parts[i])
+        text = re.sub(rf"[ \t]+{line_end}", "", text)  # trailing spaces
         parts[i] = re.sub(r"\n{3,}", "\n\n", text)
     return FENCE.join(parts).strip("\n") + "\n"
 
 
-def html_to_markdown(html: str | None, article_url: str) -> str:
-    soup = clean_html(html, article_url)
+def soup_to_markdown(soup: BeautifulSoup) -> str:
     return postprocess(Converter(**OPTIONS).convert_soup(soup))
+
+
+def html_to_markdown(html: str | None, article_url: str) -> str:
+    return soup_to_markdown(clean_html(html, article_url))

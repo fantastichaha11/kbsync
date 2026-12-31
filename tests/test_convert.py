@@ -126,6 +126,11 @@ def test_postprocess_leaves_code_blocks_untouched():
     assert postprocess(f"a\n\n{code}\n\nb") == f"a\n\n{code}\n\nb\n"
 
 
+def test_postprocess_swallows_the_space_before_collapsed_line_breaks():
+    # Real case: "profile. <br><br>If" must not leave a trailing space behind.
+    assert postprocess("profile. \\\n\\\nIf\n") == "profile.\n\nIf\n"
+
+
 def test_postprocess_keeps_backslash_lines_inside_code():
     code = "```\nrun \\\n\\\nmore\n```"  # e.g. shell line continuations
     assert postprocess(f"a\n\n{code}\n") == f"a\n\n{code}\n"
