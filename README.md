@@ -66,8 +66,6 @@ Secrets only in `/etc/kbsync.env` on the VM (`.env` locally); nothing is committ
 
 ## What I cut / would do next
 - **AI Studio has no File Search tool**, so the "test in AI Studio" step is done with `ask.py`.
-- Scheduler: I first tried a GitHub Actions schedule; it did not fire in my test window,
-  so I moved to cron on a VM. One VM, no failover or alerting beyond the exit code.
 - No retrieval evaluation set yet (question → expected article, hit rate); it is the next thing I would add.
 - Image URLs are dropped from the uploaded chunks (kept in `articles/`): they cost words and
   add no retrieval value. Alt text is kept.
