@@ -3,8 +3,7 @@
     python main.py             # real run, exit 0 on success, 1 if anything failed
     python main.py --dry-run   # show what would change, touch nothing
 
-Every run writes last_run.json (and, if GIST_ID / GIST_TOKEN are set, publishes it
-and the run log to a public Gist).
+Every real run writes last_run.json (see REPORT_PATH).
 """
 
 from __future__ import annotations
@@ -19,9 +18,7 @@ from google import genai
 from kbsync.config import Settings
 from kbsync.job import Outcome, run_job
 from kbsync.report import (
-    LogCapture,
     RunReport,
-    publish_gist,
     shorten_errors,
     utc_now,
     write_report,
@@ -103,10 +100,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=8)
     args = parser.parse_args(argv)
 
-    capture = LogCapture()
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, stream=sys.stdout)
-    capture.setFormatter(logging.Formatter(LOG_FORMAT))
-    logging.getLogger().addHandler(capture)
     for handler in logging.getLogger().handlers:
         handler.addFilter(_DropRequestLogs())
 
@@ -114,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.api_key:
         log.error("API_KEY is not set")
         return 2
-    secrets = [settings.api_key, settings.gist_token or ""]
+    secrets = [settings.api_key]
 
     started_at, clock = utc_now(), time.monotonic()
     report = RunReport(
@@ -137,18 +131,6 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.dry_run:
         write_report(settings.report_path, report, secrets)
-        if settings.gist_id and settings.gist_token:
-            try:
-                url = publish_gist(
-                    settings.gist_id,
-                    settings.gist_token,
-                    report,
-                    capture.lines,
-                    secrets,
-                )
-                log.info("published last run to %s", url)
-            except Exception as exc:  # noqa: BLE001 - reporting must never fail the job
-                log.warning("could not publish the report: %s", type(exc).__name__)
     return 0 if ok else 1
 
 

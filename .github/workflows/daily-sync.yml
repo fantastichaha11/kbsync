@@ -1,0 +1,70 @@
+name: daily-sync
+
+# Runs the same Docker image a person would run locally:
+#   docker run --rm -e API_KEY=... kbsync
+# Logs of every run are public on the Actions tab; last_run.json is attached as an artifact.
+on:
+  schedule:
+    - cron: "55 9 * * *" # TEMPORARY TEST at 09:55 UTC. Put back "17 6 * * *" afterwards.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Plan only, change nothing"
+        type: boolean
+        default: false
+
+# Never run two syncs at once: they would both try to upload the same articles.
+concurrency:
+  group: daily-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t kbsync --build-arg GIT_SHA="$GITHUB_SHA" .
+
+      - name: Run sync
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          mkdir -p out && chmod 777 out   # the container runs as a non-root user
+          args=""
+          if [ "$DRY_RUN" = "true" ]; then args="--dry-run"; fi
+          docker run --rm -e API_KEY -e REPORT_PATH=/out/last_run.json \
+            -v "$PWD/out:/out" kbsync $args
+
+      - name: Show the result in the run summary
+        if: always()
+        run: |
+          if [ -f out/last_run.json ]; then
+            {
+              echo "### Daily sync: $(jq -r .status out/last_run.json)"
+              echo
+              echo "| metric | value |"
+              echo "|---|---|"
+              jq -r '.counts | to_entries[] | "| \(.key) | \(.value) |"' out/last_run.json
+              echo "| scraped articles | $(jq -r .scraped out/last_run.json) |"
+              echo "| duration (s) | $(jq -r .duration_seconds out/last_run.json) |"
+              echo "| commit | \`$GITHUB_SHA\` |"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No last_run.json (dry run, or the job stopped early)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: last-run
+          path: out/last_run.json
+          if-no-files-found: ignore
+          retention-days: 90
