@@ -27,8 +27,8 @@ If you experience unexpected screen rotation or incorrect orientation when using
       - Open the TV’s Settings Menu
       - Go to Display or Screen Settings
       - Find “Auto-Rotate” or “Screen Rotation”
-      - Disable this option\
-        \
+      - Disable this option
+
    2. **Adjust HDMI Input Settings for OptiSigns Players**
       - From the TV’s Home Screen, navigate to the HDMI input where the OptiSigns Player is connected
       - Press and hold the Select button

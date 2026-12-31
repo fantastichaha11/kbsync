@@ -33,8 +33,8 @@ To obtain your app-specific password:
 
 1. Sign in to <https://account.apple.com/>.
 2. Navigate to **Sign-In and Security** and activate [Two-factor authentication](https://support.apple.com/en-us/102660) if you haven't already.
-3. Under App-Specific Passwords, click **Generate an app-specific password**.\
-   \
+3. Under App-Specific Passwords, click **Generate an app-specific password**.
+
    ![Apple Sign-In and Security page with the App-Specific Passwords card highlighted](https://support.optisigns.com/hc/article_attachments/27359206819219)\
    ![App-Specific Passwords panel with an arrow on Generate an app-specific password](https://support.optisigns.com/hc/article_attachments/27359175329043)
 4. Enter a password label (e.g., "iCloud Calendar") and select Create.\

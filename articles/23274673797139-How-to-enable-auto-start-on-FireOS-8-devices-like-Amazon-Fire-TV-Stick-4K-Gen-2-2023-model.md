@@ -30,13 +30,13 @@ On your Fire Stick, navigate to the settings then select “My Fire TV” then c
 \
 **Note, in order to enable the developer options, follow these steps:**
 
-1. Go to “Settings” from the home screen of your Fire Stick.\
-   \
-2. Select the “My Fire TV” or “Device” option.\
-   \
+1. Go to “Settings” from the home screen of your Fire Stick.
+
+2. Select the “My Fire TV” or “Device” option.
+
 3. Click on “About”.\
-4. Click on the first option where it labels the model of your Fire TV stick, quickly 7 times. You will see a notification at the bottom saying, "No need, you are already a developer" when this is complete.\
-   \
+4. Click on the first option where it labels the model of your Fire TV stick, quickly 7 times. You will see a notification at the bottom saying, "No need, you are already a developer" when this is complete.
+
 5. Press the back button once or go back to “Settings” > “My Fire TV” and you will now see "Developer Options".
 
 ![image](https://support.optisigns.com/hc/article_attachments/23274690253587)

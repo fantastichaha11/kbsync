@@ -28,7 +28,7 @@ Let's get started.
 
 ## Creating a Matterport App
 
-First, open the Matterport tour you want to display and copy its link. It will look like: 
+First, open the Matterport tour you want to display and copy its link. It will look like:
 
 https://my.matterport.com/show/?m=tyEb2t1RWsc.
 
