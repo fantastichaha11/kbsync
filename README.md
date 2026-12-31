@@ -59,7 +59,7 @@ main.py  Dockerfile  deploy/   entry point, image, VM setup
 
 ## Daily job
 `cron` on a small Azure VM (`deploy/setup-vm.sh`, `deploy/run-job.sh`) runs the Docker image
-every day at 06:17 UTC. After each run the job commits `last_run.json` and `last_run.log` to the
+every day at 06:10 UTC. After each run the job commits `last_run.json` and `last_run.log` to the
 [`job-logs`](https://github.com/fantastichaha11/kbsync/tree/job-logs) branch (one commit per
 run, secrets redacted), which is the public log. Exit code 1 if any article failed.
 Secrets only in `/etc/kbsync.env` on the VM (`.env` locally); nothing is committed.
