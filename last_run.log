@@ -1,4 +1,5 @@
-2026-12-31 11:50:07,782 INFO scraped 404 articles (0 invalid)
-2026-12-31 11:51:27,107 INFO plan: added=0 updated=0 skipped=404 removed=0 cleaned=0
-2026-12-31 11:51:27,109 INFO SUMMARY: added=0 updated=0 skipped=404 removed=0 cleaned=0 failed=0 (documents: +0 -0)
-2026-12-31 11:51:27,112 INFO finished with status=ok in 83s
+2027-01-01 06:10:36,438 INFO scraped 404 articles (0 invalid)
+2027-01-01 06:10:44,639 INFO corpus: 404 articles -> 1404 chunks (one chunk = one document in the store)
+2027-01-01 06:11:48,983 INFO plan: added=0 updated=1 skipped=403 removed=0 cleaned=0
+2027-01-01 06:13:45,781 INFO SUMMARY: added=0 updated=1 skipped=403 removed=0 cleaned=0 failed=0 (documents: +10 -10)
+2027-01-01 06:13:45,784 INFO finished with status=ok in 193s
